@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Retirement Goal SIP Calculator – FinTrust</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;font-family:Arial}
+.app{max-width:520px;margin:auto;padding:18px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+h2{text-align:center}
+
+.input{
+  width:100%;height:44px;margin-bottom:12px;
+  font-size:16px;padding:10px;border-radius:8px;border:1px solid #ddd
+}
+
+.calc-btn{
+  width:100%;height:46px;border:none;border-radius:10px;
+  font-size:16px;font-weight:700;margin-top:6px;
+  color:#fff;background:#0a8f6a
+}
+.reset-btn{background:#777}
+
+.result{
+  display:none;margin-top:18px;
+  background:#e7f7f2;padding:14px;border-radius:12px
+}
+
+.table-header,.table-row{
+  display:grid;
+  grid-template-columns:1fr 1.6fr 1.6fr;
+  padding:8px 10px
+}
+.table-header{
+  background:#0a8f6a;color:#fff;font-weight:700
+}
+.table-row{border-bottom:1px solid #ddd}
+
+.share-btn{
+  display:none;width:100%;height:44px;border:none;
+  border-radius:10px;color:#fff;font-weight:700;margin-top:10px
+}
+.whatsapp{background:#25D366}
+.email{background:#1976D2}
+
+.footer{text-align:center;font-size:12px;color:#777;margin-top:28px}
+</style>
+</head>
+
+<body>
+<div class="app">
+<div class="card">
+
+<h2>🏖 Retirement Goal SIP Calculator</h2>
+
+<input id="retCorpusToday" class="input" type="number" placeholder="Retirement Corpus Needed Today (₹)">
+<input id="inflation" class="input" type="number" placeholder="Expected Inflation (%)">
+<input id="returnRate" class="input" type="number" placeholder="Expected Annual Return (%)">
+<input id="years" class="input" type="number" placeholder="Years to Retirement">
+
+<button class="calc-btn" onclick="calculateRetirement()">Calculate SIP</button>
+<button class="calc-btn reset-btn" onclick="resetAll()">Replace / Reset</button>
+
+<div id="result" class="result">
+
+<p><strong>Inflation Adjusted Retirement Corpus:</strong> ₹ <span id="futureCorpus"></span></p>
+<p><strong>Required Monthly SIP:</strong> ₹ <span id="sipAmt"></span></p>
+<p><strong>Total Investment:</strong> ₹ <span id="totalInv"></span></p>
+
+<div class="table-header">
+  <span>Year</span>
+  <span>Invested Till Date</span>
+  <span>Value at Year End</span>
+</div>
+<div id="yearTable"></div>
+
+<button id="waBtn" class="share-btn whatsapp" onclick="shareWhatsApp()">📤 Share on WhatsApp</button>
+<button id="mailBtn" class="share-btn email" onclick="shareEmail()">📧 Share via Email</button>
+
+</div>
+</div>
+
+<div class="footer">© FinTrust MF Distribution</div>
+</div>
+
+<script>
+const corpusTodayInput = document.getElementById("retCorpusToday");
+const inflationInput = document.getElementById("inflation");
+const returnRateInput = document.getElementById("returnRate");
+const yearsInput = document.getElementById("years");
+
+const futureCorpusSpan = document.getElementById("futureCorpus");
+const sipAmtSpan = document.getElementById("sipAmt");
+const totalInvSpan = document.getElementById("totalInv");
+const yearTable = document.getElementById("yearTable");
+const result = document.getElementById("result");
+const waBtn = document.getElementById("waBtn");
+const mailBtn = document.getElementById("mailBtn");
+
+let shareText="";
+
+function rs(v){
+  return "Rs. " + Math.round(v).toLocaleString("en-IN");
+}
+
+function calculateRetirement(){
+  let corpusToday = +corpusTodayInput.value;
+  let inflation = +inflationInput.value / 100;
+  let returnRate = +returnRateInput.value / 100;
+  let years = +yearsInput.value;
+
+  if(!corpusToday || !inflation || !returnRate || !years){
+    alert("Please fill all fields");
+    return;
+  }
+
+  /* Inflation adjusted retirement corpus */
+  let futureCorpus = corpusToday * Math.pow(1 + inflation, years);
+
+  /* SIP calculation */
+  let r = returnRate / 12;
+  let n = years * 12;
+  let sip = futureCorpus * r / (Math.pow(1 + r, n) - 1);
+  sip = Math.ceil(sip);
+
+  let invested = 0;
+  let fv = 0;
+  let html = "";
+  let txt = "";
+
+  for(let y=1;y<=years;y++){
+    for(let m=1;m<=12;m++){
+      fv = (fv + sip) * (1 + r);
+      invested += sip;
+    }
+
+    html += `<div class="table-row">
+      <span>${y}</span>
+      <span>${rs(invested)}</span>
+      <span>${rs(fv)}</span>
+    </div>`;
+
+    txt += `Year ${y}\nInvested: ${rs(invested)}\nValue: ${rs(fv)}\n\n`;
+  }
+
+  futureCorpusSpan.innerText = Math.round(futureCorpus).toLocaleString("en-IN");
+  sipAmtSpan.innerText = sip.toLocaleString("en-IN");
+  totalInvSpan.innerText = invested.toLocaleString("en-IN");
+  yearTable.innerHTML = html;
+  result.style.display = "block";
+
+  shareText =
+`🏖 Retirement Goal Planning
+
+Retirement Corpus (Today): ${rs(corpusToday)}
+Inflation: ${(inflation*100).toFixed(1)}%
+Years to Retirement: ${years}
+
+Inflation Adjusted Corpus: ${rs(futureCorpus)}
+Expected Return: ${(returnRate*100).toFixed(1)}%
+
+Required Monthly SIP: ${rs(sip)}
+Total Investment: ${rs(invested)}
+
+Year-wise Progress:
+${txt}
+FinTrust MF Distribution`;
+
+  waBtn.style.display = mailBtn.style.display = "block";
+}
+
+function resetAll(){
+  corpusTodayInput.value="";
+  inflationInput.value="";
+  returnRateInput.value="";
+  yearsInput.value="";
+  result.style.display="none";
+  yearTable.innerHTML="";
+  waBtn.style.display = mailBtn.style.display = "none";
+}
+
+function shareWhatsApp(){
+  window.open("https://wa.me/?text="+encodeURIComponent(shareText));
+}
+
+function shareEmail(){
+  location.href="mailto:fintrustcreations@gmail.com?subject=Retirement SIP Plan&body="+encodeURIComponent(shareText);
+}
+</script>
+
+<!-- BACK BUTTON - LEFT ARROW (Same style as scroll top) -->
+<style>
+#backBtn {
+  position: fixed;
+  left: 20px;
+  bottom: 25px;
+  width: 55px;
+  height: 55px;
+  background-color: #f2f2f2;  /* off-white */
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+#backBtn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #000000;      /* BLACK arrow */
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hover effect */
+#backBtn:hover {
+  background-color: #e6e6e6;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+}
+</style>
+
+<a href="https://rethna1.github.io/fintrust149/" id="backBtn" title="Back">
+  <svg viewBox="0 0 24 24">
+    <!-- LEFT POINTING ARROW (same style as scroll button) -->
+    <path d="M15 6l-6 6 6 6" />
+  </svg>
+</a>
+
+</body>
+</html>
